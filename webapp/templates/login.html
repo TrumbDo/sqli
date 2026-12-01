@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}Đăng nhập{% endblock %}{% block content %}<h1>Đăng nhập</h1>{% if error %}<p class="error">{{ error }}</p>{% endif %}<form class="form" method="post"><label>Tên đăng nhập<input name="username" required></label><label>Mật khẩu<input type="password" name="password" required></label><button>Đăng nhập</button></form>{% endblock %}

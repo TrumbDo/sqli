@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}{{ painting.title }}{% endblock %}{% block content %}
+<article class="detail">{% if painting.image %}<img src="{{ painting.image }}" alt="{{ painting.title }}">{% else %}<div class="art-placeholder large"></div>{% endif %}<div><h1>{{ painting.title }}</h1><p>Họa sĩ: {{ painting.artist }}</p><p>{{ painting.description }}</p><strong>${{ '%.2f'|format(painting.price) }}</strong><form action="{{ url_for('add_to_cart', painting_id=painting.id) }}" method="post"><button>Thêm vào giỏ</button></form></div></article>{% endblock %}

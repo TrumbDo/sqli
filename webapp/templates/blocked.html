@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}Truy vấn bị chặn{% endblock %}{% block content %}<section class="blocked"><h1>Truy vấn bị chặn</h1><p>Bộ phát hiện xâm nhập nhận thấy câu truy vấn có dấu hiệu bất thường.</p><p>Xác suất tấn công: <strong>{{ '%.1f'|format(probability * 100) }}%</strong></p><a href="{{ url_for('index') }}">Quay về cửa hàng</a></section>{% endblock %}

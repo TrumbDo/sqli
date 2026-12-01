@@ -1,0 +1,36 @@
+services:
+  init-db:
+    build: .
+    command: python init_db.py
+    volumes:
+      - shop-data:/app/data
+    restart: "no"
+
+  web:
+    build: .
+    command: python -m flask --app webapp.app run --host 0.0.0.0 --port 5000
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    environment:
+      SHOP_IDS_SECRET: ${SHOP_IDS_SECRET:-change-this-secret}
+    ports:
+      - "5000:5000"
+    volumes:
+      - shop-data:/app/data
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    command: python -m flask --app dashboard.dashboard run --host 0.0.0.0 --port 5001
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    ports:
+      - "5001:5001"
+    volumes:
+      - shop-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  shop-data:

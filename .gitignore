@@ -1,0 +1,21 @@
+# Secrets and local configuration
+.env
+.env.*
+apii.txt
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local database and runtime files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

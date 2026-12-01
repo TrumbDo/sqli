@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Bộ sưu tập tranh{% endblock %}{% block content %}
+<h1>{% if term %}Kết quả tìm kiếm{% else %}Bộ sưu tập tranh{% endif %}</h1><div class="grid">
+{% for painting in paintings %}<article class="card">{% if painting.image %}<img src="{{ painting.image }}" alt="{{ painting.title }}">{% else %}<div class="art-placeholder" aria-label="Ảnh minh họa"></div>{% endif %}
+<h2><a href="{{ url_for('painting_detail', painting_id=painting.id) }}">{{ painting.title }}</a></h2><p>{{ painting.artist }}</p><strong>${{ '%.2f'|format(painting.price) }}</strong>
+<form action="{{ url_for('add_to_cart', painting_id=painting.id) }}" method="post"><button>Thêm vào giỏ</button></form></article>{% else %}<p>Không tìm thấy tranh phù hợp.</p>{% endfor %}</div>{% endblock %}

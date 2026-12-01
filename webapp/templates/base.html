@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Tranh Nhà{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header class="topbar"><a class="brand" href="{{ url_for('index') }}">Tranh Nhà</a>
+<form class="search" action="{{ url_for('search') }}" method="get"><input name="q" placeholder="Tìm tranh hoặc họa sĩ" value="{{ term|default('') }}"><button type="submit">Tìm</button></form>
+<nav><a href="{{ url_for('view_cart') }}">Giỏ hàng</a>{% if session.get('username') %}<span>Xin chào, {{ session.get('username') }}</span><a href="{{ url_for('logout') }}">Đăng xuất</a>{% else %}<a href="{{ url_for('login') }}">Đăng nhập</a><a href="{{ url_for('register') }}">Đăng ký</a>{% endif %}</nav></header>
+<main class="container">{% block content %}{% endblock %}</main><footer>Bản minh họa phát hiện truy vấn SQL đáng ngờ</footer></body></html>

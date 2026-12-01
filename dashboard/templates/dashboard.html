@@ -1,0 +1,18 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IDS Dashboard</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;background:#f3f6f8;color:#263238}main{max-width:1200px;margin:2rem auto;padding:0 1rem}h1{margin-bottom:1.5rem}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}.card,section{background:white;border-radius:10px;padding:1.2rem;box-shadow:0 2px 12px #0000000c}.label{color:#657477}.value{font-size:2rem;font-weight:750;margin-top:.4rem}section{margin-top:1.2rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #e4e8e9;padding:.65rem;vertical-align:top}td.sql{font-family:ui-monospace,monospace;max-width:480px;overflow-wrap:anywhere}.blocked{color:#a52828;font-weight:700}.allowed{color:#946400}@media(max-width:750px){.cards{grid-template-columns:repeat(2,1fr)}section{overflow:auto}}
+</style></head><body><main><h1>Giám sát IDS cửa hàng tranh</h1>
+<div class="cards"><div class="card"><div class="label">Tổng truy vấn</div><div class="value" id="total">0</div></div><div class="card"><div class="label">Tấn công phát hiện</div><div class="value" id="attacks">0</div></div><div class="card"><div class="label">Đã chặn</div><div class="value" id="blocked">0</div></div><div class="card"><div class="label">Tấn công trong 1 giờ</div><div class="value" id="last-hour">0</div></div></div>
+<section><h2>Số cuộc tấn công theo giờ (24 giờ)</h2><canvas id="timeline" height="90"></canvas></section>
+<section><h2>Cảnh báo gần đây</h2><table><thead><tr><th>Thời gian</th><th>IP</th><th>Endpoint</th><th>Câu truy vấn</th><th>Xác suất</th><th>Quyết định</th></tr></thead><tbody id="alerts"></tbody></table></section></main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script>
+// Biểu đồ cột trình bày số sự kiện theo từng giờ và được cập nhật từ API nội bộ.
+const chart=new Chart(document.getElementById('timeline'),{type:'bar',data:{labels:[],datasets:[{label:'Tấn công',data:[],backgroundColor:'#e16d59'}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+// Tải đồng thời ba API rồi cập nhật thống kê, biểu đồ và danh sách cảnh báo.
+async function refresh(){try{const [stats,alerts,timeline]=await Promise.all([fetch('/api/stats').then(r=>r.json()),fetch('/api/alerts').then(r=>r.json()),fetch('/api/timeline').then(r=>r.json())]);
+document.getElementById('total').textContent=stats.total;document.getElementById('attacks').textContent=stats.attacks;document.getElementById('blocked').textContent=stats.blocked;document.getElementById('last-hour').textContent=stats.attacks_last_hour;
+chart.data.labels=timeline.map(x=>x.hour);chart.data.datasets[0].data=timeline.map(x=>x.attacks);chart.update();
+// Tạo dòng bảng bằng DOM và textContent để SQL do người dùng gửi không được hiểu như HTML.
+const body=document.getElementById('alerts');body.replaceChildren();alerts.forEach(a=>{const row=document.createElement('tr');[a.created_at,a.source_ip||'',a.endpoint||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.appendChild(td)});const sql=document.createElement('td');sql.className='sql';sql.textContent=a.query_text;row.appendChild(sql);const probability=document.createElement('td');probability.textContent=(a.probability*100).toFixed(1)+'%';row.appendChild(probability);const decision=document.createElement('td');decision.className=a.blocked?'blocked':'allowed';decision.textContent=a.blocked?'Đã chặn':'Đã cho chạy';row.appendChild(decision);body.appendChild(row)});
+}catch(error){console.error('Không tải được dữ liệu dashboard:',error)}}refresh();setInterval(refresh,5000);
+</script></body></html>
