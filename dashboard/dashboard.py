@@ -7,8 +7,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 from config import DASHBOARD_PORT, DB_PATH
+from webapp.db import clear_query_logs, is_ids_enabled, set_ids_enabled
 
 app = Flask(__name__)
 
@@ -27,6 +28,30 @@ def read_rows(sql, params=()):
 def home():
     """Phục vụ khung dashboard, dữ liệu được tải bằng các API bên dưới."""
     return render_template("dashboard.html")
+
+
+@app.route("/api/ids")
+def ids_status():
+    """Trả trạng thái bật/tắt hiện tại của IDS."""
+    return jsonify({"ids_enabled": is_ids_enabled()})
+
+
+@app.route("/api/ids/toggle", methods=["POST"])
+def ids_toggle():
+    """Bật hoặc tắt IDS từ giao diện dashboard."""
+    data = request.get_json(silent=True) or {}
+    if "ids_enabled" in data:
+        new_state = set_ids_enabled(bool(data["ids_enabled"]))
+    else:
+        new_state = set_ids_enabled(not is_ids_enabled())
+    return jsonify({"ids_enabled": new_state})
+
+
+@app.route("/api/logs/clear", methods=["POST"])
+def clear_logs():
+    """Xóa toàn bộ dữ liệu nhật ký IDS để làm mới dashboard."""
+    deleted = clear_query_logs()
+    return jsonify({"deleted": deleted})
 
 
 @app.route("/api/stats")

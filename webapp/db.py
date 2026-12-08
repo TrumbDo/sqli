@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from config import DB_PATH, IDS_MODE
+from config import DB_PATH, IDS_ENABLED, IDS_MODE
 from ids import detector
 
 
@@ -26,6 +26,60 @@ def get_conn():
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def _ensure_settings_table(conn):
+    """Đảm bảo bảng settings tồn tại để lưu trạng thái bật/tắt IDS dùng chung."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+    )
+
+
+def is_ids_enabled(conn=None):
+    """Đọc trạng thái IDS (ON/OFF) từ SQLite; mặc định theo cấu hình IDS_ENABLED."""
+    own_conn = conn is None
+    if own_conn:
+        conn = get_conn()
+    try:
+        _ensure_settings_table(conn)
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'ids_enabled'"
+        ).fetchone()
+        if row is None:
+            return bool(IDS_ENABLED)
+        return row["value"] == "1"
+    except sqlite3.Error:
+        return bool(IDS_ENABLED)
+    finally:
+        if own_conn:
+            conn.close()
+
+
+def set_ids_enabled(enabled):
+    """Cập nhật trạng thái IDS (ON/OFF) vào SQLite để webapp và dashboard dùng chung."""
+    conn = get_conn()
+    try:
+        _ensure_settings_table(conn)
+        value = "1" if enabled else "0"
+        conn.execute(
+            "INSERT OR REPLACE INTO settings(key, value) VALUES('ids_enabled', ?)",
+            (value,),
+        )
+        conn.commit()
+        return bool(enabled)
+    finally:
+        conn.close()
+
+
+def clear_query_logs():
+    """Xóa toàn bộ nhật ký truy vấn IDS trong bảng query_logs."""
+    conn = get_conn()
+    try:
+        cursor = conn.execute("DELETE FROM query_logs")
+        conn.commit()
+        return cursor.rowcount
+    finally:
+        conn.close()
 
 
 def _analysis_sql(sql, params):
@@ -53,13 +107,14 @@ def run_query(sql, params=(), fetch="all", ip="", endpoint=""):
     conn = get_conn()
     try:
         full_sql = _analysis_sql(sql, params)
+        ids_enabled = is_ids_enabled(conn)
         try:
             is_attack, probability = detector.check(full_sql)
         except Exception as exc:
             # Chế độ fail-open bảo đảm lỗi mô hình không làm cửa hàng ngừng hoạt động.
             print(f"IDS error, allowing query: {exc}")
             is_attack, probability = False, 0.0
-        blocked = bool(is_attack and IDS_MODE == "block")
+        blocked = bool(ids_enabled and is_attack and IDS_MODE == "block")
         try:
             log_query(conn, full_sql, ip, endpoint, probability, is_attack, blocked)
         except sqlite3.Error as exc:

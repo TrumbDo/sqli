@@ -3,7 +3,7 @@ import hashlib
 import os
 import sqlite3
 
-from config import DB_PATH
+from config import DB_PATH, IDS_ENABLED
 
 
 def hash_password(password):
@@ -55,6 +55,10 @@ def create_tables(conn):
             is_attack INTEGER NOT NULL,
             blocked INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
     """)
     conn.commit()
 
@@ -65,6 +69,8 @@ def seed_data(conn):
                  ("admin", hash_password("admin123"), "admin@example.com", "admin"))
     conn.execute("INSERT OR IGNORE INTO users(username,password,email,role) VALUES(?,?,?,?)",
                  ("user1", hash_password("user123"), "user1@example.com", "user"))
+    conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('ids_enabled', ?)",
+                 ("1" if IDS_ENABLED else "0",))
     paintings = [
         ("Sunset over the Lake", "Linh Tran", 120.0, "A warm sunset reflected on a quiet lake."),
         ("Blue Garden", "Minh Nguyen", 95.0, "A vivid garden in shades of blue."),
