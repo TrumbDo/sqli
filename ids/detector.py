@@ -7,7 +7,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import joblib
-from config import ALERT_THRESHOLD, IDS_ENABLED, MODEL_PATH
+from config import ALERT_THRESHOLD, MODEL_PATH
 from ids.features import FEATURE_NAMES, extract_many
 
 _model = None
@@ -24,9 +24,7 @@ def load_model():
 
 
 def check(sql):
-    """Trả về cờ tấn công và xác suất dự đoán; IDS tắt thì luôn cho qua."""
-    if not IDS_ENABLED:
-        return False, 0.0
+    """Trả về cờ tấn công và xác suất; trạng thái bật/tắt do lớp DB quyết định."""
     model = load_model()
     features = extract_many([sql])
     probabilities = model.predict_proba(features)

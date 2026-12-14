@@ -108,11 +108,14 @@ def run_query(sql, params=(), fetch="all", ip="", endpoint=""):
     try:
         full_sql = _analysis_sql(sql, params)
         ids_enabled = is_ids_enabled(conn)
-        try:
-            is_attack, probability = detector.check(full_sql)
-        except Exception as exc:
-            # Chế độ fail-open bảo đảm lỗi mô hình không làm cửa hàng ngừng hoạt động.
-            print(f"IDS error, allowing query: {exc}")
+        if ids_enabled:
+            try:
+                is_attack, probability = detector.check(full_sql)
+            except Exception as exc:
+                # Chế độ fail-open bảo đảm lỗi mô hình không làm cửa hàng ngừng hoạt động.
+                print(f"IDS error, allowing query: {exc}")
+                is_attack, probability = False, 0.0
+        else:
             is_attack, probability = False, 0.0
         blocked = bool(ids_enabled and is_attack and IDS_MODE == "block")
         try:
